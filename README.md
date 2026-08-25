@@ -2,7 +2,7 @@
 
 > 微笑唤醒雨滴，大笑点燃烟花。一个完全在浏览器本机运行的表情互动 AR 原型。
 
-**Live Demo：** 待 Vercel 部署  
+**Live Demo：** https://ar-smile-rain.vercel.app  
 **Source Code：** https://github.com/suki0dayo/ar-smile-rain
 
 ![Smile Rain 首屏](./public/screenshot.png)
