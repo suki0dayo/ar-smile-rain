@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#07131b" />
+    <meta
+      name="description"
+      content="Smile Rain：在浏览器本机识别微笑与大笑，用雨滴和烟花回应你的表情。"
+    />
+    <title>Smile Rain · 表情互动 AR</title>
+  </head>
+  <body>
+    <main id="app" aria-label="Smile Rain 表情互动体验">
+      <video id="camera" autoplay muted playsinline aria-label="前置摄像头镜像预览"></video>
+      <div id="camera-placeholder" aria-hidden="true"></div>
+      <div id="effects-host" aria-hidden="true"></div>
+      <div class="scene-shade" aria-hidden="true"></div>
+      <div id="flash" class="flash" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <div class="brand" aria-label="Smile Rain">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>SMILE RAIN</span>
+        </div>
+        <button id="settings-toggle" class="glass-button" type="button" aria-expanded="false" aria-controls="settings-panel">
+          <span class="tune-icon" aria-hidden="true"></span>
+          性能
+        </button>
+      </header>
+
+      <section class="status-zone" aria-live="polite">
+        <div id="expression-pill" class="expression-pill" data-state="NO_FACE">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="expression-label">等待人脸</span>
+        </div>
+        <p id="experience-hint" class="experience-hint">将面部置于画面中央</p>
+      </section>
+
+      <section class="telemetry" aria-label="运行状态">
+        <div class="metric">
+          <span class="metric-label">效果帧率</span>
+          <strong><span id="fps-value">--</span> <small>FPS</small></strong>
+        </div>
+        <span class="metric-divider" aria-hidden="true"></span>
+        <div class="metric">
+          <span class="metric-label">端侧识别</span>
+          <strong id="model-status">未启动</strong>
+        </div>
+        <span class="metric-divider" aria-hidden="true"></span>
+        <div class="metric camera-metric">
+          <span class="metric-label">摄像头</span>
+          <strong id="camera-status">待授权</strong>
+        </div>
+      </section>
+
+      <aside id="settings-panel" class="settings-panel" aria-label="性能设置" aria-hidden="true">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">PERFORMANCE</p>
+            <h2>性能设置</h2>
+          </div>
+          <button id="settings-close" class="icon-button" type="button" aria-label="关闭性能设置">×</button>
+        </div>
+
+        <div class="preset-grid" role="group" aria-label="性能预设">
+          <button type="button" class="preset-card active" data-preset="eco">
+            <span>节能</span><small>30 FPS · 推荐</small>
+          </button>
+          <button type="button" class="preset-card" data-preset="balanced">
+            <span>均衡</span><small>45 FPS</small>
+          </button>
+          <button type="button" class="preset-card" data-preset="quality">
+            <span>高质量</span><small>60 FPS</small>
+          </button>
+        </div>
+
+        <details class="advanced-settings">
+          <summary>高级设置 <span aria-hidden="true">⌄</span></summary>
+          <div class="setting-list">
+            <label class="range-setting" for="rain-count">
+              <span>雨滴数量 <output id="rain-count-value" for="rain-count">120</output></span>
+              <input id="rain-count" type="range" min="50" max="500" step="10" value="120" />
+            </label>
+            <label class="range-setting" for="firework-count">
+              <span>烟花粒子 <output id="firework-count-value" for="firework-count">180</output></span>
+              <input id="firework-count" type="range" min="80" max="800" step="20" value="180" />
+            </label>
+            <label>
+              <span>特效流畅度</span>
+              <select id="render-fps">
+                <option value="30">30 FPS</option><option value="45">45 FPS</option><option value="60">60 FPS</option>
+              </select>
+            </label>
+            <label>
+              <span>表情识别频率</span>
+              <select id="inference-fps">
+                <option value="10">10 FPS</option><option value="12" selected>12 FPS</option><option value="15">15 FPS</option><option value="20">20 FPS</option>
+              </select>
+            </label>
+            <label>
+              <span>画面清晰度</span>
+              <select id="clarity"><option value="1">低</option><option value="1.5">中</option><option value="2">高</option></select>
+            </label>
+            <label>
+              <span>表情灵敏度</span>
+              <select id="sensitivity"><option value="low">低</option><option value="medium" selected>中</option><option value="high">高</option></select>
+            </label>
+            <label class="switch-setting">
+              <span>自动性能保护 <small>持续低帧率时自动减负</small></span>
+              <input id="auto-governor" type="checkbox" checked /><i aria-hidden="true"></i>
+            </label>
+            <label class="switch-setting">
+              <span>调试碰撞轮廓</span>
+              <input id="debug-collider" type="checkbox" /><i aria-hidden="true"></i>
+            </label>
+          </div>
+        </details>
+
+        <p class="panel-note"><span aria-hidden="true">●</span> 设置仅保存在当前设备</p>
+      </aside>
+      <button id="panel-scrim" class="panel-scrim" aria-label="关闭性能设置" tabindex="-1"></button>
+
+      <section id="permission-overlay" class="permission-overlay">
+        <div class="permission-card">
+          <div class="rain-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="eyebrow">LIVE AR EXPERIENCE</p>
+          <h1>Smile<br /><em>Rain</em></h1>
+          <p class="lead">微笑唤醒雨滴，<br />大笑点燃烟花。</p>
+          <button id="start-camera" class="primary-button" type="button">
+            <span class="camera-icon" aria-hidden="true"></span>
+            开启摄像头
+          </button>
+          <p id="permission-message" class="permission-message" role="alert"></p>
+          <p class="privacy-note"><span class="lock-icon" aria-hidden="true"></span>画面仅在本机处理，不会上传或保存</p>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
