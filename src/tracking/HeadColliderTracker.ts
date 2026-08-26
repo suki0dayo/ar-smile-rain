@@ -12,6 +12,11 @@ const EMPTY_COLLIDER: HeadCollider = {
   updatedAt: 0,
 };
 
+export const FACE_OVAL_INDICES = [
+  10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377,
+  152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109,
+] as const;
+
 export class HeadColliderTracker {
   private collider: HeadCollider = { ...EMPTY_COLLIDER };
   private initialized = false;
@@ -19,31 +24,46 @@ export class HeadColliderTracker {
   update(landmarks: Landmark[], mapper: DisplayCoordinateMapper, now: number): HeadCollider {
     if (landmarks.length === 0) return this.hide();
 
+    const leftEye = landmarks[33];
+    const rightEye = landmarks[263];
+    if (!leftEye || !rightEye) return this.hide();
+    const ovalPoints = FACE_OVAL_INDICES
+      .map((index) => landmarks[index])
+      .filter((landmark): landmark is Landmark => landmark !== undefined)
+      .map((landmark) => mapper.map(landmark));
+    if (ovalPoints.length < FACE_OVAL_INDICES.length * 0.75) return this.hide();
+
+    const mappedLeft = mapper.map(leftEye);
+    const mappedRight = mapper.map(rightEye);
+    const rotation = normalizeEllipseAngle(Math.atan2(mappedRight.y - mappedLeft.y, mappedRight.x - mappedLeft.x));
+    const cos = Math.cos(-rotation);
+    const sin = Math.sin(-rotation);
     let minX = Number.POSITIVE_INFINITY;
     let minY = Number.POSITIVE_INFINITY;
     let maxX = Number.NEGATIVE_INFINITY;
     let maxY = Number.NEGATIVE_INFINITY;
-    for (let index = 0; index < landmarks.length; index += 1) {
-      const landmark = landmarks[index];
-      if (!landmark) continue;
-      const point = mapper.map(landmark);
-      minX = Math.min(minX, point.x);
-      minY = Math.min(minY, point.y);
-      maxX = Math.max(maxX, point.x);
-      maxY = Math.max(maxY, point.y);
+    for (const point of ovalPoints) {
+      const localX = point.x * cos - point.y * sin;
+      const localY = point.x * sin + point.y * cos;
+      minX = Math.min(minX, localX);
+      minY = Math.min(minY, localY);
+      maxX = Math.max(maxX, localX);
+      maxY = Math.max(maxY, localY);
     }
 
-    const leftEye = landmarks[33];
-    const rightEye = landmarks[263];
-    const mappedLeft = leftEye ? mapper.map(leftEye) : { x: minX, y: minY };
-    const mappedRight = rightEye ? mapper.map(rightEye) : { x: maxX, y: minY };
+    const width = maxX - minX;
+    const height = maxY - minY;
+    const localCenterX = (minX + maxX) / 2;
+    const localCenterY = (minY + maxY) / 2 - height * 0.02;
+    const worldCos = Math.cos(rotation);
+    const worldSin = Math.sin(rotation);
     const target: HeadCollider = {
       visible: true,
-      centerX: (minX + maxX) / 2,
-      centerY: (minY + maxY) / 2,
-      radiusX: Math.max(28, (maxX - minX) * 0.55),
-      radiusY: Math.max(36, (maxY - minY) * 0.62),
-      rotation: Math.atan2(mappedRight.y - mappedLeft.y, mappedRight.x - mappedLeft.x),
+      centerX: localCenterX * worldCos - localCenterY * worldSin,
+      centerY: localCenterX * worldSin + localCenterY * worldCos,
+      radiusX: Math.max(28, width * 0.52),
+      radiusY: Math.max(36, height * 0.54),
+      rotation,
       updatedAt: now,
     };
 
@@ -78,7 +98,14 @@ const lerp = (from: number, to: number, alpha: number): number => from + (to - f
 
 function lerpAngle(from: number, to: number, alpha: number): number {
   let delta = to - from;
-  while (delta > Math.PI) delta -= Math.PI * 2;
-  while (delta < -Math.PI) delta += Math.PI * 2;
-  return from + delta * alpha;
+  while (delta > Math.PI / 2) delta -= Math.PI;
+  while (delta < -Math.PI / 2) delta += Math.PI;
+  return normalizeEllipseAngle(from + delta * alpha);
+}
+
+function normalizeEllipseAngle(angle: number): number {
+  let normalized = angle;
+  while (normalized >= Math.PI / 2) normalized -= Math.PI;
+  while (normalized < -Math.PI / 2) normalized += Math.PI;
+  return normalized;
 }

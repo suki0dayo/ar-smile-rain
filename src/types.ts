@@ -46,7 +46,7 @@ export interface PerformanceSettings {
   renderFps: 30 | 45 | 60;
   inferenceSize: 256 | 320;
   maxDpr: 1 | 1.5 | 2;
-  maxRainParticles: number;
+  rainIntensity: number;
   fireworkParticlesPerBurst: number;
   sensitivity: Sensitivity;
   autoGovernor: boolean;
