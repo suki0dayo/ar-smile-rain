@@ -1,7 +1,7 @@
 import type { PerformanceSettings, PresetName, Sensitivity } from './types';
 
 export const HARD_LIMITS = {
-  rain: { min: 50, max: 500 },
+  rain: { min: 20, max: 100 },
   firework: { min: 80, max: 800 },
 } as const;
 
@@ -37,7 +37,7 @@ export const PRESETS: Record<Exclude<PresetName, 'custom'>, PerformanceSettings>
     renderFps: 30,
     inferenceSize: 256,
     maxDpr: 1,
-    maxRainParticles: 120,
+    rainIntensity: 55,
     fireworkParticlesPerBurst: 180,
     sensitivity: 'medium',
     autoGovernor: true,
@@ -49,7 +49,7 @@ export const PRESETS: Record<Exclude<PresetName, 'custom'>, PerformanceSettings>
     renderFps: 45,
     inferenceSize: 256,
     maxDpr: 1.5,
-    maxRainParticles: 220,
+    rainIntensity: 70,
     fireworkParticlesPerBurst: 320,
     sensitivity: 'medium',
     autoGovernor: true,
@@ -61,7 +61,7 @@ export const PRESETS: Record<Exclude<PresetName, 'custom'>, PerformanceSettings>
     renderFps: 60,
     inferenceSize: 320,
     maxDpr: 2,
-    maxRainParticles: 350,
+    rainIntensity: 85,
     fireworkParticlesPerBurst: 600,
     sensitivity: 'medium',
     autoGovernor: true,
@@ -70,7 +70,15 @@ export const PRESETS: Record<Exclude<PresetName, 'custom'>, PerformanceSettings>
 };
 
 export const DEFAULT_SETTINGS: PerformanceSettings = { ...PRESETS.eco };
-export const SETTINGS_STORAGE_KEY = 'smile-rain-performance-v1';
+export const SETTINGS_STORAGE_KEY = 'smile-rain-performance-v2';
+export const LEGACY_SETTINGS_STORAGE_KEY = 'smile-rain-performance-v1';
+
+export function migrateRainIntensity(maxRainParticles: unknown): number {
+  const particleCount = Number(maxRainParticles);
+  if (!Number.isFinite(particleCount)) return DEFAULT_SETTINGS.rainIntensity;
+  const migrated = Math.round(20 + ((particleCount - 50) / 450) * 80);
+  return Math.min(HARD_LIMITS.rain.max, Math.max(HARD_LIMITS.rain.min, migrated));
+}
 
 export const COLLISION_CONFIG = {
   restitution: 0.65,
@@ -86,9 +94,7 @@ export const TRANSITION_CONFIG = {
 } as const;
 
 export const PARTICLE_CONFIG = {
-  rainPoolLimit: HARD_LIMITS.rain.max,
   fireworkPoolLimit: HARD_LIMITS.firework.max,
-  rainEmissionPerSecond: 70,
   fireworkGravity: 110,
   fireworkPalette: [0xffd36a, 0xff70ad, 0x62e9ff],
 } as const;
